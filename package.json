@@ -1,6 +1,6 @@
 {
   "name": "homebridge-pulse8-appletv-cec",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Homebridge dynamic platform plugin using a Pulse-Eight USB-CEC adapter (cec-client) to capture Apple TV Siri Remote HDMI-CEC button presses and expose them as native HomeKit programmable switches.",
   "license": "Apache-2.0",
   "repository": {
@@ -13,6 +13,7 @@
   "homepage": "https://github.com/jeremylatrasse/homebridge-pulse8-appletv-cec#readme",
   "keywords": [
     "homebridge-plugin",
+    "supports-hap",
     "apple-tv",
     "appletv",
     "pulse-eight",
@@ -24,8 +25,8 @@
     "volume"
   ],
   "engines": {
-    "node": ">=18.0.0",
-    "homebridge": ">=1.6.0"
+    "node": "^22.12.0 || ^24.0.0 || ^26.0.0",
+    "homebridge": "^1.8.0 || ^2.0.0"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -38,15 +39,17 @@
   "scripts": {
     "compile": "tsc",
     "watch": "tsc --watch",
+    "check": "tsc --noEmit",
+    "clean": "rm -rf dist *.tsbuildinfo",
     "prepublishOnly": "npm run compile",
     "test": "npm run compile && node test-cec.mjs",
     "bump": "npm version patch --no-git-tag-version"
   },
   "dependencies": {},
   "devDependencies": {
-    "@types/node": "^20.12.0",
-    "homebridge": "^1.8.0",
-    "typescript": "^5.4.0"
+    "@types/node": "^26.6.11",
+    "homebridge": "^2.5.1",
+    "typescript": "^6.0.3"
   },
   "allowScripts": {
     "homebridge-pulse8-appletv-cec": true,

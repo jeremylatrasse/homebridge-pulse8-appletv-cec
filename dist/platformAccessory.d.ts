@@ -1,4 +1,4 @@
-import { PlatformAccessory } from 'homebridge';
+import type { PlatformAccessory } from 'homebridge';
 import { Pulse8AppleTvCecPlatform } from './platform';
 import { CecDiscoveredDevice, CecKeyType, CecPressType } from './cecClient';
 import { AppleTvTargetOverride } from './targetDiscovery';

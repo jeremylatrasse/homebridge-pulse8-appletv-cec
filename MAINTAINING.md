@@ -30,7 +30,7 @@ Homebridge users often install directly from GitHub (`npm install git+https://gi
 1. **Always commit updated `dist/` files** whenever `src/` changes. (`.gitignore` intentionally keeps `dist/` tracked.)
 2. **Keep `"dependencies": {}` empty** in `package.json`. Use Node.js built-ins (`node:net`, `node:http`, `node:https`, `node:child_process`, `node:fs`, `node:readline`, global `fetch`) and put `@types/node`, `homebridge`, and `typescript` in `devDependencies`.
 3. **Never add `"prepare"` or `"postinstall"` scripts** in `package.json`—they run during `npm install` on target Homebridge hosts and can fail in restricted environments. Use `"prepublishOnly": "npm run compile"` instead.
-4. **Keep CommonJS entry export** (`export = (api: API) => ...`) in `src/index.ts`, and resolve scoped platform names safely in `src/platform.ts`:
+4. **Keep CommonJS entry export** (`export = init`) in `src/index.ts`, use `import type` for all `'homebridge'` imports (so no runtime `require('homebridge')` is ever emitted against ESM-only Homebridge 2.x), and resolve scoped platform names safely in `src/platform.ts`:
    ```ts
    this.registeredPlatformName = this.config.platform
      ? String(this.config.platform).split('.').pop() || PLATFORM_NAME

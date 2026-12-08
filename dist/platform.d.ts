@@ -1,4 +1,4 @@
-import { API, DynamicPlatformPlugin, Logger, PlatformAccessory, PlatformConfig, Service, Characteristic } from 'homebridge';
+import type { API, Characteristic, DynamicPlatformPlugin, Logger, PlatformAccessory, PlatformConfig, Service } from 'homebridge';
 import { CecDiscoveredDevice, CecPowerKeyMode } from './cecClient';
 import { AppleTvFilterConfig, PowerSensorType } from './platformAccessory';
 import { HttpEndpointsConfig, TargetMode, TargetMuteAction, TcpCommandTemplates } from './targetDriver';
@@ -38,8 +38,10 @@ export declare class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
     private driverPool;
     private normalizedConfig;
     private registeredPlatformName;
+    private hapWarningLogged;
     constructor(log: Logger, config: PlatformConfig, api: API);
     configureAccessory(accessory: PlatformAccessory): void;
+    private isHapBridgeAvailable;
     private getConfiguredDeviceFilters;
     private createAccessoryHandler;
     private startCecBridge;

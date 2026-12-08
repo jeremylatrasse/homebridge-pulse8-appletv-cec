@@ -1,4 +1,4 @@
-import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
+import type { CharacteristicValue, PlatformAccessory, Service } from 'homebridge';
 import { Pulse8AppleTvCecPlatform } from './platform';
 import { CecDiscoveredDevice, CecKeyType, CecPressType } from './cecClient';
 import { AppleTvTargetOverride } from './targetDiscovery';

@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
+import type {
   API,
+  Characteristic,
   DynamicPlatformPlugin,
   Logger,
   PlatformAccessory,
   PlatformConfig,
   Service,
-  Characteristic,
 } from 'homebridge';
 
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings';
@@ -170,6 +170,7 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
   private driverPool: TargetDriverPool | null = null;
   private normalizedConfig: NormalizedPlatformConfig;
   private registeredPlatformName = PLATFORM_NAME;
+  private hapWarningLogged = false;
 
   constructor(
     public readonly log: Logger,
@@ -210,6 +211,28 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
   configureAccessory(accessory: PlatformAccessory): void {
     this.log.info('Loading accessory from cache:', accessory.displayName);
     this.accessories.push(accessory);
+  }
+
+  private isHapBridgeAvailable(): boolean {
+    if (typeof this.api.isHapEnabled === 'function' && !this.api.isHapEnabled()) {
+      if (!this.hapWarningLogged) {
+        this.hapWarningLogged = true;
+        this.log.warn(
+          'HAP is disabled on this Homebridge bridge — HomeKit Programmable Switch accessories will not be registered.',
+        );
+      }
+      return false;
+    }
+    if (typeof this.api.isHapExternalsOnly === 'function' && this.api.isHapExternalsOnly()) {
+      if (!this.hapWarningLogged) {
+        this.hapWarningLogged = true;
+        this.log.warn(
+          'This Homebridge bridge is configured in HAP externalsOnly mode — bridged HomeKit Programmable Switch accessories will not be registered.',
+        );
+      }
+      return false;
+    }
+    return true;
   }
 
   private getConfiguredDeviceFilters(): AppleTvFilterConfig[] {
@@ -296,29 +319,31 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
     const activeFilters = this.getConfiguredDeviceFilters().filter((f) => f.enabled !== false);
 
     // Rehydrate cached accessories immediately so buttons remain wired if traffic arrives before scan finishes
-    for (const cached of this.accessories) {
-      const ctx = (cached.context || {}) as AccessoryContext;
-      if (ctx.logicalAddress) {
-        const placeholderDevice: CecDiscoveredDevice = {
-          logicalAddress: ctx.logicalAddress,
-          logicalAddressNum: parseInt(ctx.logicalAddress, 16) || 4,
-          deviceType: 'Playback',
-          physicalAddress: ctx.physicalAddress || '',
-          activeSource: false,
-          vendor: 'Apple',
-          osdString: ctx.osdString || cached.displayName,
-          isAppleTv: true,
-        };
-        const handler = this.createAccessoryHandler(cached, placeholderDevice, cached.displayName);
-        const matchingOverride = activeFilters.find((f) =>
-          matchesAppleTvFilter(placeholderDevice, f),
-        );
-        this.activeByLogicalAddress.set(ctx.logicalAddress, {
-          handler,
-          override: matchingOverride,
-          displayName: cached.displayName,
-          osdString: placeholderDevice.osdString,
-        });
+    if (this.isHapBridgeAvailable()) {
+      for (const cached of this.accessories) {
+        const ctx = (cached.context || {}) as AccessoryContext;
+        if (ctx.logicalAddress) {
+          const placeholderDevice: CecDiscoveredDevice = {
+            logicalAddress: ctx.logicalAddress,
+            logicalAddressNum: parseInt(ctx.logicalAddress, 16) || 4,
+            deviceType: 'Playback',
+            physicalAddress: ctx.physicalAddress || '',
+            activeSource: false,
+            vendor: 'Apple',
+            osdString: ctx.osdString || cached.displayName,
+            isAppleTv: true,
+          };
+          const handler = this.createAccessoryHandler(cached, placeholderDevice, cached.displayName);
+          const matchingOverride = activeFilters.find((f) =>
+            matchesAppleTvFilter(placeholderDevice, f),
+          );
+          this.activeByLogicalAddress.set(ctx.logicalAddress, {
+            handler,
+            override: matchingOverride,
+            displayName: cached.displayName,
+            osdString: placeholderDevice.osdString,
+          });
+        }
       }
     }
 
@@ -431,6 +456,10 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
   }
 
   private reconcileDiscoveredAppleTvs(discoveredAppleTvs: CecDiscoveredDevice[]): void {
+    if (!this.isHapBridgeAvailable()) {
+      return;
+    }
+
     if (discoveredAppleTvs.length === 0) {
       // Do not purge cached accessories if scan found nothing (e.g. Apple TV asleep or adapter still initializing)
       return;

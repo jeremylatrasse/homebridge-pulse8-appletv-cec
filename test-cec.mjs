@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +9,12 @@ import {
   parseTrafficFrame,
   resolveCecClientPath,
 } from './dist/cecClient.js';
-import { matchesAppleTvFilter, normalizePlatformConfig } from './dist/platform.js';
+import {
+  Pulse8AppleTvCecPlatform,
+  matchesAppleTvFilter,
+  normalizePlatformConfig,
+} from './dist/platform.js';
+import { PLATFORM_NAME, PLUGIN_NAME } from './dist/settings.js';
 import { Pulse8AppleTvAccessory, sanitizeHomeKitName } from './dist/platformAccessory.js';
 import {
   GENERIC_DISCOVERY_FILENAME,
@@ -1009,5 +1014,77 @@ assert.strictEqual(broadExtracted[4].port, 9000);
 
 assert.strictEqual(broadExtracted[5].host, '192.168.1.35');
 assert.strictEqual(broadExtracted[5].port, 84);
+
+// 17. Homebridge 2.5.1 & Node 26 compatibility checks
+{
+  const pkg = JSON.parse(readFileSync('./package.json', 'utf8'));
+  assert.deepStrictEqual(pkg.dependencies, {}, 'dependencies must remain empty for zero-compile/npm-12-safe installs');
+  assert.ok(pkg.keywords.includes('homebridge-plugin'), 'keywords must include homebridge-plugin');
+  assert.ok(pkg.keywords.includes('supports-hap'), 'keywords must include supports-hap for Homebridge v2');
+  assert.ok(pkg.engines.node.includes('^26.0.0'), 'engines.node must declare Node 26 support');
+  assert.ok(pkg.engines.homebridge.includes('^2.0.0'), 'engines.homebridge must declare Homebridge 2.x support');
+
+  // Verify compiled dist/*.js files contain zero runtime require/import of ESM-only homebridge
+  const distFiles = readdirSync(new URL('./dist/', import.meta.url)).filter((f) => f.endsWith('.js'));
+  assert.ok(distFiles.length > 0, 'dist/ must contain compiled JavaScript files');
+  for (const file of distFiles) {
+    const content = readFileSync(new URL(`./dist/${file}`, import.meta.url), 'utf8');
+    assert.strictEqual(
+      /require\(['"]homebridge['"]\)|from\s+['"]homebridge['"]/.test(content),
+      false,
+      `dist/${file} must not import or require homebridge at runtime`,
+    );
+  }
+
+  // Verify Homebridge 2.x ESM dynamic import() finds default initializer function
+  const entryMod = await import('./dist/index.js');
+  assert.strictEqual(typeof entryMod.default, 'function', 'dist/index.js default export must be initializer function');
+  let registeredPlugin = null;
+  entryMod.default({
+    registerPlatform: (pluginId, platformName, ctor) => {
+      registeredPlugin = { pluginId, platformName, ctor };
+    },
+  });
+  assert.strictEqual(registeredPlugin?.pluginId, PLUGIN_NAME);
+  assert.strictEqual(registeredPlugin?.platformName, PLATFORM_NAME);
+  assert.strictEqual(registeredPlugin?.ctor, Pulse8AppleTvCecPlatform);
+
+  // Verify Homebridge 2.5+ isHapEnabled() === false skips HAP accessory registration cleanly with a warning
+  const hapDisabledWarnings = [];
+  const hapDisabledRegistered = [];
+  const hapDisabledPlatform = new Pulse8AppleTvCecPlatform(
+    {
+      ...silentLog,
+      warn: (msg) => hapDisabledWarnings.push(msg),
+    },
+    {
+      platform: 'Pulse8AppleTvCec',
+      targetMode: 'disabled',
+    },
+    {
+      hap: {
+        Service: hap.Service,
+        Characteristic: hap.Characteristic,
+        uuid: { generate: (s) => `uuid-${s}` },
+      },
+      user: {
+        storagePath: () => tmpdir(),
+        configPath: () => join(tmpdir(), 'nonexistent-config.json'),
+      },
+      on: () => {},
+      isHapEnabled: () => false,
+      platformAccessory: hap.MockAccessory,
+      registerPlatformAccessories: (_plugin, _platform, accs) => hapDisabledRegistered.push(...accs),
+      updatePlatformAccessories: () => {},
+      unregisterPlatformAccessories: () => {},
+    },
+  );
+  hapDisabledPlatform['reconcileDiscoveredAppleTvs']([mockDevice]);
+  assert.strictEqual(hapDisabledRegistered.length, 0, 'Must not register HAP accessories when isHapEnabled() is false');
+  assert.ok(
+    hapDisabledWarnings.some((w) => w.includes('HAP is disabled')),
+    'Must log a clear warning when HAP is disabled on the bridge',
+  );
+}
 
 console.log('✅ All homebridge-pulse8-appletv-cec unit tests passed!');
