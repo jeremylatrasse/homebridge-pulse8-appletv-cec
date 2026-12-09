@@ -2,6 +2,10 @@
 
 All notable changes to `homebridge-pulse8-appletv-cec` are documented in this file.
 
+## [0.0.5] - 2026-12-08
+
+- Enabled automated `npm ci`, `npm test`, and npm OIDC Trusted Publishing in `.github/workflows/version-bump.yml` alongside GitHub Release creation.
+
 ## [0.0.4] - 2026-12-08
 
 - Added `CHANGELOG.md` and automated GitHub Release notes creation/updates in `.github/workflows/version-bump.yml` so Homebridge UI displays release notes for every version.
