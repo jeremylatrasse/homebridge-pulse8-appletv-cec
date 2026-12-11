@@ -333,9 +333,11 @@ class Pulse8AppleTvCecPlatform {
             return;
         }
         const selectionMode = this.normalizedConfig.deviceSelectionMode;
+        const hasExplicitSelectionMode = typeof this.config.deviceSelectionMode === 'string';
+        const hasMatcher = (f) => Boolean(f.logicalAddress?.trim() || f.physicalAddress?.trim() || f.osdName?.trim());
         const filters = this.getConfiguredDeviceFilters();
-        const activeFilters = filters.filter((f) => f.enabled !== false);
-        const disabledFilters = filters.filter((f) => f.enabled === false);
+        const activeFilters = filters.filter((f) => f.enabled !== false && hasMatcher(f));
+        const disabledFilters = filters.filter((f) => f.enabled === false && hasMatcher(f));
         // Determine which discovered Apple TVs should be exposed
         const selected = [];
         if (selectionMode !== 'none') {
@@ -346,7 +348,8 @@ class Pulse8AppleTvCecPlatform {
                     continue;
                 }
                 const matchingOverride = activeFilters.find((f) => matchesAppleTvFilter(device, f));
-                if ((selectionMode === 'selected' || activeFilters.length > 0) && !matchingOverride) {
+                const restrictToMatches = selectionMode === 'selected' || (!hasExplicitSelectionMode && activeFilters.length > 0);
+                if (restrictToMatches && !matchingOverride) {
                     this.log.info(`[CEC] Skipping Apple TV (${device.osdString || 'Apple TV'}, logical=${device.logicalAddress}) because it does not match configured device filters.`);
                     continue;
                 }
