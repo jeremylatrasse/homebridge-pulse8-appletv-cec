@@ -3,7 +3,9 @@ import { CecDiscoveredDevice, CecPowerKeyMode } from './cecClient';
 import { AppleTvFilterConfig, PowerSensorType } from './platformAccessory';
 import { HttpEndpointsConfig, TargetMode, TargetMuteAction, TcpCommandTemplates } from './targetDriver';
 export type TargetPowerMode = 'none' | 'keysOnly' | 'all';
+export type DeviceSelectionMode = 'all' | 'selected' | 'none';
 export interface NormalizedPlatformConfig {
+    deviceSelectionMode: DeviceSelectionMode;
     targetMode: TargetMode;
     targetHost?: string;
     targetPort?: number;
@@ -48,5 +50,6 @@ export declare class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
     private findEntryForLogicalAddress;
     private handleSemanticAction;
     private dispatchTargetAction;
+    private writeDiscoveredCecCache;
     private reconcileDiscoveredAppleTvs;
 }

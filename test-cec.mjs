@@ -75,6 +75,13 @@ assert.strictEqual(normalizedExplicitTarget.targetIdleTimeoutMs, 30000);
 assert.strictEqual(normalizedExplicitTarget.powerSensorType, 'occupancy');
 assert.strictEqual(normalizedExplicitTarget.includePowerButtons, true);
 assert.strictEqual(normalizedExplicitTarget.powerKeyMode, 'handle');
+assert.strictEqual(normalizedExplicitTarget.deviceSelectionMode, 'all');
+
+const normalizedNoneMode = normalizePlatformConfig({ deviceSelectionMode: 'none' });
+assert.strictEqual(normalizedNoneMode.deviceSelectionMode, 'none');
+
+const normalizedSelectedMode = normalizePlatformConfig({ deviceSelectionMode: 'selected' });
+assert.strictEqual(normalizedSelectedMode.deviceSelectionMode, 'selected');
 
 // 2. Test sanitizeHomeKitName
 assert.strictEqual(sanitizeHomeKitName('Living Room (Apple TV)'), 'Living Room Apple TV');

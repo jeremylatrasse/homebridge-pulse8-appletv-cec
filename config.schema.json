@@ -2,6 +2,7 @@
   "pluginAlias": "Pulse8AppleTvCec",
   "pluginType": "platform",
   "singular": true,
+  "customUi": true,
   "headerDisplay": "Pulse-Eight USB-CEC Universal Apple TV Bridge for Homebridge",
   "footerDisplay": "Captures Apple TV HDMI-CEC button presses and power state via cec-client (libcec), exposing native HomeKit switches/sensors and optionally dispatching actions to any Trinnov, TCP/Telnet AVR, or HTTP webhook target.",
   "schema": {
@@ -17,6 +18,26 @@
         "title": "Platform Identifier",
         "type": "string",
         "default": "Pulse8AppleTvCec"
+      },
+      "deviceSelectionMode": {
+        "title": "Apple TV HomeKit Exposure Mode",
+        "type": "string",
+        "default": "all",
+        "oneOf": [
+          {
+            "title": "All discovered Apple TVs",
+            "enum": ["all"]
+          },
+          {
+            "title": "Only selected Apple TVs (configured in devices)",
+            "enum": ["selected"]
+          },
+          {
+            "title": "None (do not expose any Apple TVs to HomeKit)",
+            "enum": ["none"]
+          }
+        ],
+        "description": "Controls whether auto-detected Apple TVs on the Pulse-Eight CEC bus are exposed to HomeKit."
       },
       "_bridge": {
         "type": "object",

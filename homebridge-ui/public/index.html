@@ -1,0 +1,241 @@
+<style>
+  .p8-card { border: 1px solid rgba(128, 128, 128, 0.28); border-radius: 0.5rem; padding: 0.9rem; margin-bottom: 1rem; background: rgba(128, 128, 128, 0.04); }
+  .p8-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+  .p8-sub { font-size: 0.8rem; opacity: 0.78; }
+  .p8-list { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+  .p8-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; padding: 0.6rem 0.75rem; border: 1px solid rgba(128, 128, 128, 0.22); border-radius: 0.4rem; background: rgba(128, 128, 128, 0.03); }
+  .p8-meta { display: flex; flex-direction: column; gap: 0.15rem; min-width: 200px; flex: 1 1 auto; }
+  .p8-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.76rem; opacity: 0.8; }
+</style>
+
+<div class="p8-card">
+  <div class="p8-header">
+    <div>
+      <strong>Apple TV Auto-Detection (Pulse-Eight CEC)</strong>
+      <div class="p8-sub">Choose which discovered Apple TVs on the HDMI-CEC bus are exposed as HomeKit accessories.</div>
+    </div>
+    <button type="button" id="p8-scan" class="btn btn-outline-primary btn-sm">Scan Pulse-Eight Bus</button>
+  </div>
+
+  <div class="row g-2 align-items-end mb-2">
+    <div class="col-sm-7 col-md-6">
+      <label class="form-label mb-1" style="font-size: 0.8rem; font-weight: 600;" for="p8-mode">HomeKit Exposure Mode</label>
+      <select id="p8-mode" class="form-select form-select-sm">
+        <option value="all">All discovered Apple TVs (Default)</option>
+        <option value="selected">Only selected Apple TVs below</option>
+        <option value="none">None (do not expose any Apple TVs to HomeKit)</option>
+      </select>
+    </div>
+    <div class="col-sm-5 col-md-6">
+      <div id="p8-status" class="p8-sub"></div>
+    </div>
+  </div>
+
+  <div id="p8-list" class="p8-list"></div>
+  <div id="p8-others" class="p8-sub mt-2"></div>
+</div>
+
+<script>
+(function () {
+  let platformConfig = { platform: 'Pulse8AppleTvCec', name: 'Pulse-Eight Apple TV CEC' };
+  let lastScan = { devices: [], appleTvs: [] };
+  let initialized = false;
+
+  function normalizeAddr(v) {
+    return typeof v === 'string' ? v.trim().toLowerCase() : '';
+  }
+
+  function findMatchingFilter(atv) {
+    const list = Array.isArray(platformConfig.devices) ? platformConfig.devices : [];
+    const logAddr = normalizeAddr(atv.logicalAddress);
+    const physAddr = normalizeAddr(atv.physicalAddress);
+    const osd = normalizeAddr(atv.osdString);
+    return list.find((f) => {
+      if (!f || typeof f !== 'object') return false;
+      if (f.logicalAddress && normalizeAddr(f.logicalAddress) === logAddr) return true;
+      if (f.physicalAddress && physAddr && normalizeAddr(f.physicalAddress) === physAddr) return true;
+      if (f.osdName && osd && normalizeAddr(f.osdName) === osd) return true;
+      return false;
+    });
+  }
+
+  function isAtvExposed(atv) {
+    const mode = platformConfig.deviceSelectionMode || 'all';
+    if (mode === 'none') return false;
+    const match = findMatchingFilter(atv);
+    if (match) return match.enabled !== false;
+    const activeFilters = (platformConfig.devices || []).filter((f) => f && f.enabled !== false);
+    if (mode === 'selected' || activeFilters.length > 0) return false;
+    return true;
+  }
+
+  async function syncConfig() {
+    if (window.homebridge?.updatePluginConfig) {
+      await window.homebridge.updatePluginConfig([platformConfig]);
+    }
+  }
+
+  function ensureFilterEntry(atv) {
+    if (!Array.isArray(platformConfig.devices)) platformConfig.devices = [];
+    let entry = findMatchingFilter(atv);
+    if (!entry) {
+      entry = {
+        enabled: true,
+        logicalAddress: atv.logicalAddress,
+        physicalAddress: atv.physicalAddress || undefined,
+        osdName: atv.osdString || undefined,
+        name: atv.osdString || ('Apple TV ' + atv.logicalAddress),
+      };
+      platformConfig.devices.push(entry);
+    }
+    return entry;
+  }
+
+  function renderScan() {
+    const modeEl = document.getElementById('p8-mode');
+    const listEl = document.getElementById('p8-list');
+    const othersEl = document.getElementById('p8-others');
+    modeEl.value = platformConfig.deviceSelectionMode || 'all';
+
+    listEl.innerHTML = '';
+    const appleTvs = Array.isArray(lastScan.appleTvs) ? lastScan.appleTvs : [];
+    const others = (lastScan.devices || []).filter((d) => !d.isAppleTv);
+
+    if (appleTvs.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'p8-sub';
+      empty.textContent = 'No Apple TVs detected on the Pulse-Eight bus yet. Make sure an Apple TV is awake on HDMI and click "Scan Pulse-Eight Bus".';
+      listEl.appendChild(empty);
+    } else {
+      appleTvs.forEach((atv) => {
+        const match = findMatchingFilter(atv);
+        const exposed = isAtvExposed(atv);
+        const row = document.createElement('div');
+        row.className = 'p8-row';
+
+        const meta = document.createElement('div');
+        meta.className = 'p8-meta';
+        meta.innerHTML =
+          '<div><strong></strong> <span class="badge bg-secondary ms-1"></span></div>' +
+          '<div class="p8-mono"></div>';
+        meta.querySelector('strong').textContent = atv.osdString || 'Apple TV';
+        meta.querySelector('.badge').textContent = atv.activeSource ? 'Active Source' : (atv.deviceType || 'Playback');
+        meta.querySelector('.p8-mono').textContent =
+          'Logical: ' + atv.logicalAddress +
+          (atv.physicalAddress ? ' | Physical: ' + atv.physicalAddress : '') +
+          (atv.vendor ? ' | Vendor: ' + atv.vendor : '');
+
+        const controls = document.createElement('div');
+        controls.className = 'd-flex align-items-center gap-2 flex-wrap';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'form-control form-control-sm';
+        nameInput.style.width = '170px';
+        nameInput.placeholder = atv.osdString || 'Apple TV';
+        nameInput.value = match?.name || '';
+        nameInput.addEventListener('input', async () => {
+          const entry = ensureFilterEntry(atv);
+          entry.name = nameInput.value.trim() || undefined;
+          await syncConfig();
+        });
+
+        const label = document.createElement('label');
+        label.className = 'form-check-label d-flex align-items-center gap-1';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'form-check-input';
+        cb.checked = exposed;
+        cb.disabled = (platformConfig.deviceSelectionMode || 'all') === 'none';
+        cb.addEventListener('change', async () => {
+          platformConfig.deviceSelectionMode = 'selected';
+          modeEl.value = 'selected';
+          // Materialize all discovered Apple TVs so unchecked ones stay excluded
+          appleTvs.forEach((item) => {
+            const e = ensureFilterEntry(item);
+            if (normalizeAddr(item.logicalAddress) === normalizeAddr(atv.logicalAddress)) {
+              e.enabled = cb.checked;
+            }
+          });
+          await syncConfig();
+        });
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode('Expose to HomeKit'));
+
+        controls.appendChild(nameInput);
+        controls.appendChild(label);
+        row.appendChild(meta);
+        row.appendChild(controls);
+        listEl.appendChild(row);
+      });
+    }
+
+    othersEl.textContent = others.length > 0
+      ? 'Other CEC devices on bus: ' + others.map((d) => (d.osdString || d.deviceType || 'Device') + ' (' + d.logicalAddress + ')').join(', ')
+      : '';
+  }
+
+  async function runScan(forceLive) {
+    const statusEl = document.getElementById('p8-status');
+    statusEl.textContent = 'Scanning Pulse-Eight CEC bus...';
+    try {
+      const res = await window.homebridge.request('/scan', {
+        forceLive: Boolean(forceLive),
+        cecClientPath: platformConfig.cecClientPath,
+        portPath: platformConfig.portPath,
+      });
+      lastScan = res || { devices: [], appleTvs: [] };
+      const count = (lastScan.appleTvs || []).length;
+      statusEl.textContent =
+        'Found ' + count + ' Apple TV(s)' +
+        (lastScan.source === 'cache' ? ' (from running plugin)' : ' (live scan)') +
+        (lastScan.note ? ' — ' + lastScan.note : '');
+    } catch (err) {
+      statusEl.textContent = 'Scan unavailable: ' + (err?.message || String(err));
+    }
+    renderScan();
+  }
+
+  async function init() {
+    if (initialized) return;
+    initialized = true;
+    if (window.homebridge?.getPluginConfig) {
+      const blocks = await window.homebridge.getPluginConfig();
+      if (Array.isArray(blocks) && blocks[0]) {
+        platformConfig = blocks[0];
+      }
+    }
+    platformConfig.platform = platformConfig.platform || 'Pulse8AppleTvCec';
+    platformConfig.name = platformConfig.name || 'Pulse-Eight Apple TV CEC';
+
+    document.getElementById('p8-mode').addEventListener('change', async (e) => {
+      platformConfig.deviceSelectionMode = e.target.value;
+      await syncConfig();
+      renderScan();
+    });
+
+    document.getElementById('p8-scan').addEventListener('click', () => runScan(true));
+
+    if (window.homebridge?.addEventListener) {
+      window.homebridge.addEventListener('configChanged', (event) => {
+        if (Array.isArray(event?.data) && event.data[0]) {
+          platformConfig = event.data[0];
+          renderScan();
+        }
+      });
+    }
+
+    if (window.homebridge?.showSchemaForm) {
+      window.homebridge.showSchemaForm();
+    }
+
+    await runScan(false);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>

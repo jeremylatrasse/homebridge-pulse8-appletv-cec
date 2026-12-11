@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type {
   API,
@@ -36,8 +36,10 @@ import {
 } from './targetDriver';
 
 export type TargetPowerMode = 'none' | 'keysOnly' | 'all';
+export type DeviceSelectionMode = 'all' | 'selected' | 'none';
 
 export interface NormalizedPlatformConfig {
+  deviceSelectionMode: DeviceSelectionMode;
   targetMode: TargetMode;
   targetHost?: string;
   targetPort?: number;
@@ -112,7 +114,12 @@ export function normalizePlatformConfig(config: PlatformConfig): NormalizedPlatf
       )
     : undefined;
 
+  const rawSelectionMode = config.deviceSelectionMode as string | undefined;
+  const deviceSelectionMode: DeviceSelectionMode =
+    rawSelectionMode === 'selected' || rawSelectionMode === 'none' ? rawSelectionMode : 'all';
+
   return {
+    deviceSelectionMode,
     targetMode,
     targetHost: config.targetHost as string | undefined,
     targetPort: config.targetPort as number | undefined,
@@ -356,7 +363,8 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
       this.log,
     );
 
-    client.on('scanResult', ({ appleTvs }: { devices: CecDiscoveredDevice[]; appleTvs: CecDiscoveredDevice[] }) => {
+    client.on('scanResult', ({ devices, appleTvs }: { devices: CecDiscoveredDevice[]; appleTvs: CecDiscoveredDevice[] }) => {
+      this.writeDiscoveredCecCache(devices, appleTvs);
       this.reconcileDiscoveredAppleTvs(appleTvs);
     });
 
@@ -446,6 +454,33 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
     });
   }
 
+  private writeDiscoveredCecCache(
+    devices: CecDiscoveredDevice[],
+    appleTvs: CecDiscoveredDevice[],
+  ): void {
+    try {
+      const storagePath =
+        typeof this.api?.user?.storagePath === 'function'
+          ? this.api.user.storagePath()
+          : undefined;
+      if (!storagePath) {
+        return;
+      }
+      const payload = {
+        updatedAt: new Date().toISOString(),
+        devices,
+        appleTvs,
+      };
+      writeFileSync(
+        join(storagePath, 'homebridge-pulse8-discovered-cec.json'),
+        `${JSON.stringify(payload, null, 2)}\n`,
+        'utf8',
+      );
+    } catch {
+      // Non-fatal cache write failure
+    }
+  }
+
   private reconcileDiscoveredAppleTvs(discoveredAppleTvs: CecDiscoveredDevice[]): void {
     if (!this.isHapBridgeAvailable()) {
       return;
@@ -456,6 +491,7 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
       return;
     }
 
+    const selectionMode = this.normalizedConfig.deviceSelectionMode;
     const filters = this.getConfiguredDeviceFilters();
     const activeFilters = filters.filter((f) => f.enabled !== false);
     const disabledFilters = filters.filter((f) => f.enabled === false);
@@ -463,24 +499,28 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
     // Determine which discovered Apple TVs should be exposed
     const selected: Array<{ device: CecDiscoveredDevice; override?: AppleTvFilterConfig }> = [];
 
-    for (const device of discoveredAppleTvs) {
-      const isDisabled = disabledFilters.some((f) => matchesAppleTvFilter(device, f));
-      if (isDisabled) {
-        this.log.info(
-          `[CEC] Skipping Apple TV (${device.osdString || 'Apple TV'}, logical=${device.logicalAddress}) because it is disabled in config.`,
-        );
-        continue;
-      }
+    if (selectionMode !== 'none') {
+      for (const device of discoveredAppleTvs) {
+        const isDisabled = disabledFilters.some((f) => matchesAppleTvFilter(device, f));
+        if (isDisabled) {
+          this.log.info(
+            `[CEC] Skipping Apple TV (${device.osdString || 'Apple TV'}, logical=${device.logicalAddress}) because it is disabled in config.`,
+          );
+          continue;
+        }
 
-      const matchingOverride = activeFilters.find((f) => matchesAppleTvFilter(device, f));
-      if (activeFilters.length > 0 && !matchingOverride) {
-        this.log.info(
-          `[CEC] Skipping Apple TV (${device.osdString || 'Apple TV'}, logical=${device.logicalAddress}) because it does not match configured device filters.`,
-        );
-        continue;
-      }
+        const matchingOverride = activeFilters.find((f) => matchesAppleTvFilter(device, f));
+        if ((selectionMode === 'selected' || activeFilters.length > 0) && !matchingOverride) {
+          this.log.info(
+            `[CEC] Skipping Apple TV (${device.osdString || 'Apple TV'}, logical=${device.logicalAddress}) because it does not match configured device filters.`,
+          );
+          continue;
+        }
 
-      selected.push({ device, override: matchingOverride });
+        selected.push({ device, override: matchingOverride });
+      }
+    } else {
+      this.log.info('[CEC] Device selection mode is "none" — no Apple TVs will be exposed to HomeKit.');
     }
 
     const portKey = (this.config.portPath as string | undefined)?.trim() || 'auto';
