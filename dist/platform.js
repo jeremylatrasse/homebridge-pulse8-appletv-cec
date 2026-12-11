@@ -29,19 +29,7 @@ function normalizePlatformConfig(config) {
         rawMode === 'disabled') {
         targetMode = rawMode;
     }
-    else {
-        const legacyMode = config.trinnovControl;
-        if (legacyMode === 'enabled') {
-            targetMode = 'trinnov';
-        }
-        else if (legacyMode === 'disabled') {
-            targetMode = 'disabled';
-        }
-        else {
-            targetMode = 'auto';
-        }
-    }
-    const rawMute = (config.targetMuteAction ?? config.trinnovMuteAction);
+    const rawMute = config.targetMuteAction;
     const targetMuteAction = rawMute === 'ignore' ? 'ignore' : 'toggle';
     const rawPowerMode = config.targetPowerMode;
     const targetPowerMode = rawPowerMode === 'none' || rawPowerMode === 'all' ? rawPowerMode : 'keysOnly';
@@ -53,14 +41,14 @@ function normalizePlatformConfig(config) {
         : undefined;
     return {
         targetMode,
-        targetHost: (config.targetHost ?? config.trinnovHost),
-        targetPort: (config.targetPort ?? config.trinnovPort),
-        targetVolumeStepDb: (config.targetVolumeStepDb ?? config.trinnovVolumeStepDb),
+        targetHost: config.targetHost,
+        targetPort: config.targetPort,
+        targetVolumeStepDb: config.targetVolumeStepDb,
         targetMuteAction,
         targetPowerMode,
-        targetDiscoveryUrl: (config.targetDiscoveryUrl ?? config.trinnovDiscoveryUrl),
-        targetClientId: (config.targetClientId ?? config.trinnovClientId),
-        targetIdleTimeoutMs: (config.targetIdleTimeoutMs ?? config.trinnovIdleTimeoutMs),
+        targetDiscoveryUrl: config.targetDiscoveryUrl,
+        targetClientId: config.targetClientId,
+        targetIdleTimeoutMs: config.targetIdleTimeoutMs,
         targetAutodetectPlugins,
         tcpCommands: config.tcpCommands,
         httpEndpoints: config.httpEndpoints,

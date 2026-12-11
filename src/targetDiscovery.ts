@@ -73,7 +73,6 @@ export interface DiscoveryPayload {
 }
 
 export interface AppleTvTargetOverride {
-  // New generalized keys
   targetEnabled?: boolean;
   targetId?: string;
   targetDriver?: TargetDriverType;
@@ -81,11 +80,6 @@ export interface AppleTvTargetOverride {
   targetPort?: number;
   tcpCommands?: TcpCommandTemplates;
   httpEndpoints?: HttpEndpointsConfig;
-  // Legacy Trinnov aliases
-  trinnovEnabled?: boolean;
-  trinnovId?: string;
-  trinnovHost?: string;
-  trinnovPort?: number;
   volumeStepDb?: number;
 }
 
@@ -728,8 +722,7 @@ export class TargetResolver {
     deviceOverride?: AppleTvTargetOverride;
   }): ResolvedTarget | null {
     const override = params.deviceOverride;
-    const isDeviceDisabled =
-      override?.targetEnabled === false || override?.trinnovEnabled === false;
+    const isDeviceDisabled = override?.targetEnabled === false;
 
     if (this.mode === 'disabled' || isDeviceDisabled) {
       return null;
@@ -738,8 +731,8 @@ export class TargetResolver {
     const stepDb = normalizeStepDb(override?.volumeStepDb) ?? this.defaultStepDb;
 
     // 1. Per-Apple TV explicit host / endpoints override
-    const overrideHost = normalizeString(override?.targetHost) ?? normalizeString(override?.trinnovHost);
-    const overridePort = override?.targetPort ?? override?.trinnovPort;
+    const overrideHost = normalizeString(override?.targetHost);
+    const overridePort = override?.targetPort;
     if (overrideHost || hasAnyHttpEndpoint(override?.httpEndpoints)) {
       const driver = this.resolveExplicitDriver(
         override?.targetDriver,
@@ -748,7 +741,7 @@ export class TargetResolver {
       );
       const defaultPort = this.defaultPortForDriver(driver);
       const target: DiscoveredTarget = {
-        id: normalizeString(override?.targetId) ?? normalizeString(override?.trinnovId),
+        id: normalizeString(override?.targetId),
         name: params.displayName,
         driver,
         host: overrideHost || 'webhook',
@@ -779,10 +772,8 @@ export class TargetResolver {
 
     const candidates = this.filterCandidatesByMode(this.getCandidateList());
 
-    // 2. Per-Apple TV targetId / trinnovId matched against discovered targets
-    const requestedId = (
-      normalizeString(override?.targetId) ?? normalizeString(override?.trinnovId)
-    )?.toLowerCase();
+    // 2. Per-Apple TV targetId matched against discovered targets
+    const requestedId = normalizeString(override?.targetId)?.toLowerCase();
     if (requestedId) {
       const matched = candidates.find(
         (c) =>

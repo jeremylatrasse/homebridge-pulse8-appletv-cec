@@ -91,18 +91,9 @@ export function normalizePlatformConfig(config: PlatformConfig): NormalizedPlatf
     rawMode === 'disabled'
   ) {
     targetMode = rawMode;
-  } else {
-    const legacyMode = config.trinnovControl as string | undefined;
-    if (legacyMode === 'enabled') {
-      targetMode = 'trinnov';
-    } else if (legacyMode === 'disabled') {
-      targetMode = 'disabled';
-    } else {
-      targetMode = 'auto';
-    }
   }
 
-  const rawMute = (config.targetMuteAction ?? config.trinnovMuteAction) as string | undefined;
+  const rawMute = config.targetMuteAction as string | undefined;
   const targetMuteAction: TargetMuteAction = rawMute === 'ignore' ? 'ignore' : 'toggle';
 
   const rawPowerMode = config.targetPowerMode as string | undefined;
@@ -123,14 +114,14 @@ export function normalizePlatformConfig(config: PlatformConfig): NormalizedPlatf
 
   return {
     targetMode,
-    targetHost: (config.targetHost ?? config.trinnovHost) as string | undefined,
-    targetPort: (config.targetPort ?? config.trinnovPort) as number | undefined,
-    targetVolumeStepDb: (config.targetVolumeStepDb ?? config.trinnovVolumeStepDb) as number | undefined,
+    targetHost: config.targetHost as string | undefined,
+    targetPort: config.targetPort as number | undefined,
+    targetVolumeStepDb: config.targetVolumeStepDb as number | undefined,
     targetMuteAction,
     targetPowerMode,
-    targetDiscoveryUrl: (config.targetDiscoveryUrl ?? config.trinnovDiscoveryUrl) as string | undefined,
-    targetClientId: (config.targetClientId ?? config.trinnovClientId) as string | undefined,
-    targetIdleTimeoutMs: (config.targetIdleTimeoutMs ?? config.trinnovIdleTimeoutMs) as number | undefined,
+    targetDiscoveryUrl: config.targetDiscoveryUrl as string | undefined,
+    targetClientId: config.targetClientId as string | undefined,
+    targetIdleTimeoutMs: config.targetIdleTimeoutMs as number | undefined,
     targetAutodetectPlugins,
     tcpCommands: config.tcpCommands as TcpCommandTemplates | undefined,
     httpEndpoints: config.httpEndpoints as HttpEndpointsConfig | undefined,

@@ -49,37 +49,17 @@ assert.strictEqual(schema.schema.properties.holdMode.default, 'longPress');
 assert.strictEqual(schema.schema.properties.targetMode.default, 'auto');
 assert.strictEqual(schema.schema.properties.powerSensorType.default, 'none');
 assert.strictEqual(schema.schema.properties.powerKeyMode.default, 'ignore');
-assert.strictEqual(schema.schema.properties.trinnovControl.default, 'auto');
-assert.strictEqual(schema.schema.properties.trinnovPort.default, 44100);
 
-// 1b. Validate normalizePlatformConfig & legacy trinnov* alias fallback
-const normalizedLegacy = normalizePlatformConfig({
-  targetMode: 'auto', // e.g. injected by Config UI X default
-  trinnovControl: 'enabled',
-  trinnovHost: '192.168.1.50',
-  trinnovPort: 44100,
-  trinnovVolumeStepDb: 0.5,
-  trinnovMuteAction: 'ignore',
-  trinnovDiscoveryUrl: 'http://127.0.0.1:44180/api/cec/targets',
-  trinnovClientId: 'my-hb',
-  trinnovIdleTimeoutMs: 30000,
-});
-assert.strictEqual(normalizedLegacy.targetMode, 'trinnov');
-assert.strictEqual(normalizedLegacy.targetHost, '192.168.1.50');
-assert.strictEqual(normalizedLegacy.targetPort, 44100);
-assert.strictEqual(normalizedLegacy.targetVolumeStepDb, 0.5);
-assert.strictEqual(normalizedLegacy.targetMuteAction, 'ignore');
-assert.strictEqual(normalizedLegacy.targetDiscoveryUrl, 'http://127.0.0.1:44180/api/cec/targets');
-assert.strictEqual(normalizedLegacy.targetClientId, 'my-hb');
-assert.strictEqual(normalizedLegacy.targetIdleTimeoutMs, 30000);
-
+// 1b. Validate normalizePlatformConfig
 const normalizedExplicitTarget = normalizePlatformConfig({
   targetMode: 'tcp',
-  trinnovControl: 'enabled',
   targetHost: '10.0.0.20',
-  trinnovHost: '192.168.1.50',
   targetPort: 14999,
-  trinnovPort: 44100,
+  targetVolumeStepDb: 0.5,
+  targetMuteAction: 'ignore',
+  targetDiscoveryUrl: 'http://127.0.0.1:44180/api/cec/targets',
+  targetClientId: 'my-hb',
+  targetIdleTimeoutMs: 30000,
   powerSensorType: 'occupancy',
   includePowerButtons: true,
   powerKeyMode: 'handle',
@@ -87,6 +67,11 @@ const normalizedExplicitTarget = normalizePlatformConfig({
 assert.strictEqual(normalizedExplicitTarget.targetMode, 'tcp');
 assert.strictEqual(normalizedExplicitTarget.targetHost, '10.0.0.20');
 assert.strictEqual(normalizedExplicitTarget.targetPort, 14999);
+assert.strictEqual(normalizedExplicitTarget.targetVolumeStepDb, 0.5);
+assert.strictEqual(normalizedExplicitTarget.targetMuteAction, 'ignore');
+assert.strictEqual(normalizedExplicitTarget.targetDiscoveryUrl, 'http://127.0.0.1:44180/api/cec/targets');
+assert.strictEqual(normalizedExplicitTarget.targetClientId, 'my-hb');
+assert.strictEqual(normalizedExplicitTarget.targetIdleTimeoutMs, 30000);
 assert.strictEqual(normalizedExplicitTarget.powerSensorType, 'occupancy');
 assert.strictEqual(normalizedExplicitTarget.includePowerButtons, true);
 assert.strictEqual(normalizedExplicitTarget.powerKeyMode, 'handle');
@@ -517,7 +502,7 @@ try {
   const fromDeviceOverride = resolver.resolveForAppleTv({
     displayName: 'Theater Apple TV',
     osdString: 'Apple TV',
-    deviceOverride: { trinnovHost: '10.10.10.10', trinnovPort: 44101, volumeStepDb: 1.5 },
+    deviceOverride: { targetHost: '10.10.10.10', targetPort: 44101, volumeStepDb: 1.5 },
   });
   assert.strictEqual(fromDeviceOverride?.target.host, '10.10.10.10');
   assert.strictEqual(fromDeviceOverride?.target.port, 44101);
@@ -536,7 +521,7 @@ try {
   const disabledDevice = resolver.resolveForAppleTv({
     displayName: 'Bedroom',
     osdString: 'Bedroom',
-    deviceOverride: { trinnovEnabled: false },
+    deviceOverride: { targetEnabled: false },
   });
   assert.strictEqual(disabledDevice, null);
 

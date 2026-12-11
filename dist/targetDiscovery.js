@@ -541,19 +541,19 @@ class TargetResolver {
     }
     resolveForAppleTv(params) {
         const override = params.deviceOverride;
-        const isDeviceDisabled = override?.targetEnabled === false || override?.trinnovEnabled === false;
+        const isDeviceDisabled = override?.targetEnabled === false;
         if (this.mode === 'disabled' || isDeviceDisabled) {
             return null;
         }
         const stepDb = normalizeStepDb(override?.volumeStepDb) ?? this.defaultStepDb;
         // 1. Per-Apple TV explicit host / endpoints override
-        const overrideHost = normalizeString(override?.targetHost) ?? normalizeString(override?.trinnovHost);
-        const overridePort = override?.targetPort ?? override?.trinnovPort;
+        const overrideHost = normalizeString(override?.targetHost);
+        const overridePort = override?.targetPort;
         if (overrideHost || hasAnyHttpEndpoint(override?.httpEndpoints)) {
             const driver = this.resolveExplicitDriver(override?.targetDriver, override?.tcpCommands, override?.httpEndpoints);
             const defaultPort = this.defaultPortForDriver(driver);
             const target = {
-                id: normalizeString(override?.targetId) ?? normalizeString(override?.trinnovId),
+                id: normalizeString(override?.targetId),
                 name: params.displayName,
                 driver,
                 host: overrideHost || 'webhook',
@@ -579,8 +579,8 @@ class TargetResolver {
             void this.refreshHttp();
         }
         const candidates = this.filterCandidatesByMode(this.getCandidateList());
-        // 2. Per-Apple TV targetId / trinnovId matched against discovered targets
-        const requestedId = (normalizeString(override?.targetId) ?? normalizeString(override?.trinnovId))?.toLowerCase();
+        // 2. Per-Apple TV targetId matched against discovered targets
+        const requestedId = normalizeString(override?.targetId)?.toLowerCase();
         if (requestedId) {
             const matched = candidates.find((c) => c.id?.toLowerCase() === requestedId ||
                 c.name?.toLowerCase() === requestedId);

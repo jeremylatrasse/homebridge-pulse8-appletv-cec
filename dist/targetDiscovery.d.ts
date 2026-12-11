@@ -55,10 +55,6 @@ export interface AppleTvTargetOverride {
     targetPort?: number;
     tcpCommands?: TcpCommandTemplates;
     httpEndpoints?: HttpEndpointsConfig;
-    trinnovEnabled?: boolean;
-    trinnovId?: string;
-    trinnovHost?: string;
-    trinnovPort?: number;
     volumeStepDb?: number;
 }
 export interface TargetResolverOptions {

@@ -130,10 +130,10 @@ Other Homebridge plugins (such as `homebridge-trinnov`) can publish targets auto
 
 ### Target Resolution Priority (Per Apple TV)
 
-1. `devices[].targetEnabled === false` (or legacy `trinnovEnabled === false`) or `targetMode === "disabled"` → Do not send to external target.
-2. `devices[].targetHost` (or `trinnovHost`) / `devices[].httpEndpoints` → Explicit per-Apple TV override.
-3. `devices[].targetId` (or `trinnovId`) → Match discovered target by `id` or `name`.
-4. `targetHost` (or `trinnovHost`) / `httpEndpoints` → Global platform override.
+1. `devices[].targetEnabled === false` or `targetMode === "disabled"` → Do not send to external target.
+2. `devices[].targetHost` / `devices[].httpEndpoints` → Explicit per-Apple TV override.
+3. `devices[].targetId` → Match discovered target by `id` or `name`.
+4. `targetHost` / `httpEndpoints` → Global platform override.
 5. Auto-discovered targets (`HTTP discovery` → discovery files → Homebridge `config.json`): matches `activeSource` against the Apple TV name, then `powered === true`, then actionable preset targets first.
 
 ---
@@ -156,15 +156,15 @@ Other Homebridge plugins (such as `homebridge-trinnov`) can publish targets auto
 | `powerKeyMode` | `ignore` | `ignore` or `handle` CEC remote power keys (`44:40`, `44:6b`, `44:6c`, `44:6d`). |
 | `powerDebounceMs` | `1500` | Debounce settle window in ms against rapid CEC power flicker. |
 | `ignoreStandbyAfterWakeMs` | `0` | Optional guard window in ms to ignore spurious `0x36` Standby right after wake (`0` = disabled). |
-| `targetMode` | `auto` | `auto`, `trinnov`, `tcp`, `http`, or `disabled` (legacy alias: `trinnovControl`). |
-| `targetHost` | *(auto-discover)* | Optional manual target IP/hostname override (legacy alias: `trinnovHost`). |
-| `targetPort` | *(driver default)* | Target TCP/HTTP port (`44100` for Trinnov, `23` for TCP, `80` for HTTP; legacy alias: `trinnovPort`). |
-| `targetVolumeStepDb` | `1` | Volume step value interpolated as `{{stepDb}}` (legacy alias: `trinnovVolumeStepDb`). |
-| `targetMuteAction` | `toggle` | `toggle` or `ignore` (legacy alias: `trinnovMuteAction`). |
+| `targetMode` | `auto` | `auto`, `trinnov`, `tcp`, `http`, or `disabled`. |
+| `targetHost` | *(auto-discover)* | Optional manual target IP/hostname override. |
+| `targetPort` | *(driver default)* | Target TCP/HTTP port (`44100` for Trinnov, `23` for TCP, `80` for HTTP). |
+| `targetVolumeStepDb` | `1` | Volume step value interpolated as `{{stepDb}}`. |
+| `targetMuteAction` | `toggle` | `toggle` or `ignore`. |
 | `targetPowerMode` | `keysOnly` | `keysOnly`, `all` (bus wake/standby + remote keys), or `none`. |
-| `targetDiscoveryUrl` | *(unset)* | Optional HTTP discovery URL (`GET /api/cec/targets`; legacy alias: `trinnovDiscoveryUrl`). |
-| `targetClientId` | `homebridge-pulse8-appletv-cec` | Client identifier interpolated as `{{clientId}}` during TCP init (legacy alias: `trinnovClientId`). |
-| `targetIdleTimeoutMs` | `60000` | Idle TCP disconnect timeout in ms (`0` = keep open; legacy alias: `trinnovIdleTimeoutMs`). |
+| `targetDiscoveryUrl` | *(unset)* | Optional HTTP discovery URL (`GET /api/cec/targets`). |
+| `targetClientId` | `homebridge-pulse8-appletv-cec` | Client identifier interpolated as `{{clientId}}` during TCP init. |
+| `targetIdleTimeoutMs` | `60000` | Idle TCP disconnect timeout in ms (`0` = keep open). |
 | `targetAutodetectPlugins` | `[]` | Additional Homebridge platform/accessory names to scan in `config.json`. |
 | `tcpCommands` | *(preset)* | Custom command templates for `tcp` targets (`init`, `volumeUp`, `volumeDown`, `mute`, `powerOn`, `powerOff`, `powerToggle`, `bye`, `lineEnding`). |
 | `httpEndpoints` | *(unset)* | Custom URL / `{ url, method, headers, body }` definitions for `http` targets. |

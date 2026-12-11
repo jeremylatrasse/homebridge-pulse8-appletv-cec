@@ -394,90 +394,6 @@
           }
         }
       },
-      "trinnovControl": {
-        "title": "[Legacy Alias] Direct Trinnov Volume Control",
-        "type": "string",
-        "default": "auto",
-        "oneOf": [
-          {
-            "title": "Auto (Prefer targetMode if configured)",
-            "enum": ["auto"]
-          },
-          {
-            "title": "Enabled (Maps to targetMode = 'trinnov')",
-            "enum": ["enabled"]
-          },
-          {
-            "title": "Disabled (Maps to targetMode = 'disabled')",
-            "enum": ["disabled"]
-          }
-        ],
-        "description": "Backward-compatible alias for targetMode."
-      },
-      "trinnovHost": {
-        "title": "[Legacy Alias] Trinnov IP / Hostname Override",
-        "type": "string",
-        "placeholder": "192.168.1.50",
-        "description": "Backward-compatible alias for targetHost."
-      },
-      "trinnovPort": {
-        "title": "[Legacy Alias] Trinnov TCP Port",
-        "type": "integer",
-        "default": 44100,
-        "minimum": 1,
-        "maximum": 65535,
-        "x-schema-form": {
-          "type": "number"
-        },
-        "description": "Backward-compatible alias for targetPort (default: 44100)."
-      },
-      "trinnovVolumeStepDb": {
-        "title": "[Legacy Alias] Trinnov Volume Step (dB)",
-        "type": "number",
-        "default": 1,
-        "minimum": 0.1,
-        "maximum": 6,
-        "description": "Backward-compatible alias for targetVolumeStepDb."
-      },
-      "trinnovMuteAction": {
-        "title": "[Legacy Alias] Trinnov Mute Action",
-        "type": "string",
-        "default": "toggle",
-        "oneOf": [
-          {
-            "title": "Toggle Mute (mute 2)",
-            "enum": ["toggle"]
-          },
-          {
-            "title": "Ignore Mute Button",
-            "enum": ["ignore"]
-          }
-        ],
-        "description": "Backward-compatible alias for targetMuteAction."
-      },
-      "trinnovDiscoveryUrl": {
-        "title": "[Legacy Alias] homebridge-trinnov Discovery URL",
-        "type": "string",
-        "placeholder": "http://127.0.0.1:44180/api/cec/targets",
-        "description": "Backward-compatible alias for targetDiscoveryUrl."
-      },
-      "trinnovClientId": {
-        "title": "[Legacy Alias] Trinnov Client ID",
-        "type": "string",
-        "default": "homebridge-pulse8-appletv-cec",
-        "description": "Backward-compatible alias for targetClientId."
-      },
-      "trinnovIdleTimeoutMs": {
-        "title": "[Legacy Alias] Trinnov Idle Disconnect Timeout (ms)",
-        "type": "integer",
-        "default": 60000,
-        "minimum": 0,
-        "maximum": 3600000,
-        "x-schema-form": {
-          "type": "number"
-        },
-        "description": "Backward-compatible alias for targetIdleTimeoutMs."
-      },
       "devices": {
         "title": "Apple TV Filters & Target Overrides (Optional)",
         "type": "array",
@@ -564,28 +480,6 @@
             "httpEndpoints": {
               "title": "Per-Apple TV HTTP Endpoint Overrides",
               "type": "object"
-            },
-            "trinnovEnabled": {
-              "title": "[Legacy Alias] Enable Direct Trinnov Control",
-              "type": "boolean",
-              "default": true
-            },
-            "trinnovId": {
-              "title": "[Legacy Alias] Target Trinnov Processor ID / Name",
-              "type": "string"
-            },
-            "trinnovHost": {
-              "title": "[Legacy Alias] Trinnov IP / Hostname Override",
-              "type": "string"
-            },
-            "trinnovPort": {
-              "title": "[Legacy Alias] Trinnov Port Override",
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 65535,
-              "x-schema-form": {
-                "type": "number"
-              }
             }
           }
         }
