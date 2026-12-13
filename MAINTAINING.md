@@ -83,14 +83,14 @@ Let `<src>` be the Apple TV's dynamically discovered logical address nibble (fal
 
 ### Target Resolution Priority (`src/targetDiscovery.ts`)
 Per-Apple TV target selection resolves in this order:
-1. `devices[].targetEnabled === false` (or `trinnovEnabled === false`) or `targetMode === 'disabled'` → HomeKit only.
-2. Explicit per-device override (`devices[].targetHost` / `trinnovHost` / `httpEndpoints`).
-3. Explicit per-device target match (`devices[].targetId` / `trinnovId`).
-4. Global platform override (`targetHost` / `trinnovHost` / `httpEndpoints`).
+1. `devices[].targetEnabled === false` or `targetMode === 'disabled'` → HomeKit only.
+2. Explicit per-device override (`devices[].targetHost` / `httpEndpoints`).
+3. Explicit per-device target match (`devices[].targetId`).
+4. Global platform override (`targetHost` / `httpEndpoints`).
 5. Auto-discovered candidates (`targetDiscoveryUrl` HTTP → `<storagePath>/homebridge-cec-targets.json` & `homebridge-*-discovery.json` → Homebridge `config.json` built-in presets, AV keywords, and `targetAutodetectPlugins`).
 
 ### Backward Compatibility (`normalizePlatformConfig`)
-Whenever adding or renaming config options, keep legacy `trinnov*` keys mapped in `normalizePlatformConfig()` (`src/platform.ts`) and keep `config.schema.json` defaults conservative so existing users do not unexpectedly receive new HomeKit tiles or unintended power-off commands.
+Legacy `trinnov*` config aliases were removed in v0.0.6 in favor of generic `target*` keys. Whenever adding or renaming config options, keep `config.schema.json` defaults conservative so existing users do not unexpectedly receive new HomeKit tiles or unintended power-off commands.
 
 ---
 
@@ -187,11 +187,11 @@ This repository uses local hooks (`pre-commit`, `post-commit`, `pre-push`) to ke
   SKIP_VERSION_BUMP=1 git commit -m "..."
   ```
 
-### GitHub Actions (`.github/workflows/version-bump.yml`)
-* On every push to `main` (except `chore(release):` bot commits), CI checks out the repo and creates/updates the `vX.Y.Z` git tag matching `package.json`.
+### GitHub Actions (`.github/workflows/bump-version.yml`)
+* On every push to `main` (except `chore(release):` bot commits), CI runs tests across Node 22, 24, and 26, then creates/updates the `vX.Y.Z` git tag matching `package.json`, creates/updates the GitHub Release, and publishes to npm.
 * **Do not** add a second unconditional `npm version patch` step in CI while local `pre-commit` hooks are active, or every commit will be double-bumped.
 
-### Publishing to npm & `homebridge/verified` Checklist
+### Publishing to npm & `homebridge/plugins` Checklist
 1. Inspect what will be included in the npm tarball (`.npmignore` excludes `src/`, tests, Xcode project, `.github/`, and local docs):
    ```bash
    npm pack --dry-run
@@ -201,7 +201,7 @@ This repository uses local hooks (`pre-commit`, `post-commit`, `pre-push`) to ke
    ```bash
    npm publish --access public
    ```
-4. Before submitting or updating `github.com/homebridge/verified`:
+4. Before submitting or updating `github.com/homebridge/plugins`:
    * Published publicly on npm with `"homebridge-plugin"` in `package.json` `keywords`.
    * Valid `config.schema.json` at root, `pluginAlias` matching `src/settings.ts`, and zero slider fields.
    * Child Bridge safe when `cec-client`, USB hardware, or network targets are unavailable.

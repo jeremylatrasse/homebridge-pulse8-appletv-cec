@@ -769,6 +769,11 @@ export class HttpTargetDriver implements TargetDriver {
     const def: HttpEndpointDefinition =
       typeof rawDef === 'string' ? { url: rawDef, method: 'POST' } : rawDef;
 
+    if (!def || typeof def.url !== 'string') {
+      this.log.debug(`[HTTP] Missing or invalid URL for action "${action}"`);
+      return;
+    }
+
     const vars = buildTemplateVars(action, 'homebridge-pulse8-appletv-cec', context);
     const renderedUrl = renderTemplate(def.url.trim(), vars);
     const resolvedUrl = this.resolveUrl(renderedUrl);

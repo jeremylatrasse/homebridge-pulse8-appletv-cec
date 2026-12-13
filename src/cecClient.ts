@@ -418,8 +418,28 @@ export class Pulse8CecClient extends EventEmitter {
     );
 
     let spawnError: NodeJS.ErrnoException | null = null;
-    const proc = spawn(resolvedBinary, args, { env: buildAugmentedEnv() });
+    let proc: ChildProcessWithoutNullStreams;
+    try {
+      proc = spawn(resolvedBinary, args, { env: buildAugmentedEnv() });
+    } catch (err) {
+      const nodeErr = err as NodeJS.ErrnoException;
+      const retryMs =
+        nodeErr.code === 'ENOENT' || nodeErr.code === 'EACCES' ? 60000 : 10000;
+      this.log.error(
+        `[CEC] Failed to spawn ${resolvedBinary}: ${nodeErr.message}. Retrying in ${Math.round(retryMs / 1000)}s...`,
+      );
+      if (!this.isShuttingDown) {
+        this.respawnTimer = setTimeout(() => this.start(), retryMs);
+      }
+      return;
+    }
     this.proc = proc;
+
+    proc.stdin?.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code !== 'EPIPE') {
+        this.log.debug(`[CEC stdin error] ${err.message}`);
+      }
+    });
 
     this.rl = readline.createInterface({ input: proc.stdout });
     this.rl.on('line', (line: string) => this.handleLine(line));
@@ -540,7 +560,13 @@ export class Pulse8CecClient extends EventEmitter {
       return;
     }
     if (this.proc && this.proc.stdin && this.proc.stdin.writable) {
-      this.proc.stdin.write(`${cmd}\n`);
+      try {
+        this.proc.stdin.write(`${cmd}\n`);
+      } catch (err) {
+        this.log.debug(
+          `[CEC] Failed to write to cec-client stdin: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
     }
   }
 

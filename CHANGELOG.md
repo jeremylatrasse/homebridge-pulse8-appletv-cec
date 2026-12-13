@@ -2,13 +2,45 @@
 
 All notable changes to `homebridge-pulse8-appletv-cec` are documented in this file.
 
+## [0.0.13] - 2026-12-13
+
+- **Homebridge Verified Readiness:** Added an early `config` null/object guard in `Pulse8AppleTvCecPlatform`, hardened `cec-client` `spawn`/`stdin` and HTTP `url` error handling, added top-level `required: ["name"]` and cleaned up `config.schema.json`, updated `README.md`/`LICENSE`/`MAINTAINING.md`, and expanded CI testing to Node `22`, `24`, and `26`.
+
+## [0.0.12] - 2026-12-11
+
+- Ignored empty `devices` filter entries and restricted matching only when `deviceSelectionMode` is set to `selected`.
+
+## [0.0.11] - 2026-12-11
+
+- Bumped package version to `0.0.11` for release.
+
+## [0.0.10] - 2026-12-11
+
+- Renamed release workflow to `.github/workflows/bump-version.yml`.
+
+## [0.0.9] - 2026-12-11
+
+- Bumped package version for release synchronization.
+
+## [0.0.8] - 2026-12-11
+
+- Upgraded `actions/checkout` and `actions/setup-node` to `v7` in `.github/workflows/bump-version.yml` for Node 24 runner compatibility.
+
+## [0.0.7] - 2026-12-11
+
+- Added Pulse-Eight Apple TV auto-detection and `deviceSelectionMode` HomeKit exposure selector in Homebridge UI.
+
+## [0.0.6] - 2026-12-11
+
+- Removed legacy `trinnov*` config aliases in favor of generic `target*` configuration keys.
+
 ## [0.0.5] - 2026-12-08
 
-- Enabled automated `npm ci`, `npm test`, and npm OIDC Trusted Publishing in `.github/workflows/version-bump.yml` alongside GitHub Release creation.
+- Enabled automated `npm ci`, `npm test`, and npm OIDC Trusted Publishing in `.github/workflows/bump-version.yml` alongside GitHub Release creation.
 
 ## [0.0.4] - 2026-12-08
 
-- Added `CHANGELOG.md` and automated GitHub Release notes creation/updates in `.github/workflows/version-bump.yml` so Homebridge UI displays release notes for every version.
+- Added `CHANGELOG.md` and automated GitHub Release notes creation/updates in `.github/workflows/bump-version.yml` so Homebridge UI displays release notes for every version.
 
 ## [0.0.3] - 2026-12-08
 

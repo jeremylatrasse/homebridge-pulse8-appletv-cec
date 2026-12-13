@@ -7,17 +7,13 @@
   "footerDisplay": "Captures Apple TV HDMI-CEC button presses and power state via cec-client (libcec), exposing native HomeKit switches/sensors and optionally dispatching actions to any Trinnov, TCP/Telnet AVR, or HTTP webhook target.",
   "schema": {
     "type": "object",
+    "required": ["name"],
     "properties": {
       "name": {
         "title": "Platform Name",
         "type": "string",
         "default": "Pulse-Eight Apple TV CEC",
         "description": "The name for this platform instance in Homebridge."
-      },
-      "platform": {
-        "title": "Platform Identifier",
-        "type": "string",
-        "default": "Pulse8AppleTvCec"
       },
       "deviceSelectionMode": {
         "title": "Apple TV HomeKit Exposure Mode",
@@ -38,22 +34,6 @@
           }
         ],
         "description": "Controls whether auto-detected Apple TVs on the Pulse-Eight CEC bus are exposed to HomeKit."
-      },
-      "_bridge": {
-        "type": "object",
-        "title": "Child Bridge",
-        "description": "Optional Homebridge Child Bridge settings (managed via Bridge Settings in Homebridge UI).",
-        "properties": {
-          "username": {
-            "type": "string"
-          },
-          "port": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          }
-        }
       },
       "cecClientPath": {
         "title": "cec-client Executable Path",

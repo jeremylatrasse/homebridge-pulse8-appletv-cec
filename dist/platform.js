@@ -95,6 +95,9 @@ class Pulse8AppleTvCecPlatform {
         this.api = api;
         this.Service = this.api.hap.Service;
         this.Characteristic = this.api.hap.Characteristic;
+        if (!config || typeof config !== 'object') {
+            return;
+        }
         this.normalizedConfig = normalizePlatformConfig(this.config);
         this.registeredPlatformName = this.config.platform
             ? String(this.config.platform).split('.').pop() || settings_1.PLATFORM_NAME

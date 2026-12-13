@@ -166,7 +166,7 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
   private cecClient: Pulse8CecClient | null = null;
   private targetResolver: TargetResolver | null = null;
   private driverPool: TargetDriverPool | null = null;
-  private normalizedConfig: NormalizedPlatformConfig;
+  private normalizedConfig!: NormalizedPlatformConfig;
   private registeredPlatformName = PLATFORM_NAME;
   private hapWarningLogged = false;
 
@@ -177,6 +177,11 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
   ) {
     this.Service = this.api.hap.Service;
     this.Characteristic = this.api.hap.Characteristic;
+
+    if (!config || typeof config !== 'object') {
+      return;
+    }
+
     this.normalizedConfig = normalizePlatformConfig(this.config);
     this.registeredPlatformName = this.config.platform
       ? String(this.config.platform).split('.').pop() || PLATFORM_NAME

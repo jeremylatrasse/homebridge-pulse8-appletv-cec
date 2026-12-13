@@ -56,6 +56,24 @@ On each Apple TV you want to capture:
 
 ---
 
+## Installation
+
+### Option 1: Homebridge UI (Recommended)
+
+1. Open the Homebridge UI and go to the **Plugins** tab.
+2. Search for `homebridge-pulse8-appletv-cec` and click **Install**.
+3. Configure the plugin in the UI (or leave defaults for auto-detection) and restart Homebridge.
+
+### Option 2: Command Line (CLI)
+
+```bash
+npm install -g homebridge-pulse8-appletv-cec
+```
+
+Then add the platform to your Homebridge `config.json` (see examples below) and restart Homebridge.
+
+---
+
 ## Configuration Examples
 
 ### HomeKit-Only Automations (No External IP Target)
@@ -142,6 +160,7 @@ Other Homebridge plugins (such as `homebridge-trinnov`) can publish targets auto
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
+| `deviceSelectionMode` | `all` | Controls which discovered Apple TVs on the Pulse-Eight CEC bus are exposed to HomeKit: `all`, `selected` (only those matching `devices`), or `none`. |
 | `cecClientPath` | `cec-client` | Path to the `cec-client` binary (e.g. `/opt/homebrew/bin/cec-client`). |
 | `portPath` | *(auto-detect)* | Optional explicit serial port (e.g. `/dev/cu.usbmodemv121` on macOS or `/dev/ttyACM0` on Linux). |
 | `osdName` | `Homebridge` | CEC OSD name advertised by the adapter (up to 14 characters). |
