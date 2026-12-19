@@ -460,6 +460,7 @@ try {
       storagePath: tempDir,
       configPath: hbConfigFile,
       volumeStepDb: 1,
+      enableExternalPluginDiscovery: true,
       httpFetcher: async () =>
         JSON.stringify({
           processors: [
@@ -575,7 +576,23 @@ try {
     }),
   );
 
-  const genericResolver = new TargetResolver({ mode: 'auto', storagePath: tempDir }, silentLog);
+  // By default (enableExternalPluginDiscovery=false), cross-plugin discovery files must NOT be used
+  const disabledDiscoveryResolver = new TargetResolver({ mode: 'auto', storagePath: tempDir }, silentLog);
+  disabledDiscoveryResolver.refreshSync();
+  assert.strictEqual(
+    disabledDiscoveryResolver.resolveForAppleTv({
+      displayName: 'Living Room Apple TV',
+      osdString: 'Living Room',
+    }),
+    null,
+    'Cross-plugin discovery must be disabled unless enableExternalPluginDiscovery is true',
+  );
+  disabledDiscoveryResolver.stop();
+
+  const genericResolver = new TargetResolver(
+    { mode: 'auto', storagePath: tempDir, enableExternalPluginDiscovery: true },
+    silentLog,
+  );
   genericResolver.refreshSync();
   const livingTarget = genericResolver.resolveForAppleTv({
     displayName: 'Living Room Apple TV',
@@ -854,8 +871,11 @@ function makeMockHap() {
   };
 
   class MockAccessory {
-    constructor() {
-      this.services = [new AccessoryInformation('Apple TV', undefined)];
+    constructor(displayName = 'Apple TV', UUID = 'mock-uuid') {
+      this.displayName = displayName;
+      this.UUID = UUID;
+      this.context = {};
+      this.services = [new AccessoryInformation(displayName, undefined)];
     }
     getService(type) {
       return this.services.find((s) => s instanceof type);
@@ -1077,6 +1097,52 @@ assert.strictEqual(broadExtracted[5].port, 84);
     hapDisabledWarnings.some((w) => w.includes('HAP is disabled')),
     'Must log a clear warning when HAP is disabled on the bridge',
   );
+
+  // 18. Missed-scan tolerance: require 3 consecutive missed scans before removing a cached Apple TV accessory
+  const unregisteredMissed = [];
+  const missedPlatform = new Pulse8AppleTvCecPlatform(
+    silentLog,
+    { platform: 'Pulse8AppleTvCec', targetMode: 'disabled' },
+    {
+      hap: {
+        Service: hap.Service,
+        Characteristic: hap.Characteristic,
+        uuid: { generate: (s) => `uuid-${s}` },
+      },
+      user: {
+        storagePath: () => tmpdir(),
+        configPath: () => join(tmpdir(), 'nonexistent-config.json'),
+      },
+      on: () => {},
+      isHapEnabled: () => true,
+      platformAccessory: hap.MockAccessory,
+      registerPlatformAccessories: () => {},
+      updatePlatformAccessories: () => {},
+      unregisterPlatformAccessories: (_plugin, _platform, accs) => unregisteredMissed.push(...accs),
+    },
+  );
+  const atv1 = { ...mockDevice, logicalAddress: '4', physicalAddress: '1.1.0.0', osdString: 'Living Room' };
+  const atv2 = { ...mockDevice, logicalAddress: '8', physicalAddress: '1.2.0.0', osdString: 'Bedroom' };
+  missedPlatform['reconcileDiscoveredAppleTvs']([atv1, atv2]);
+  assert.strictEqual(missedPlatform.accessories.length, 2);
+
+  // Miss 1 & 2 for atv2 -> must NOT be removed
+  missedPlatform['reconcileDiscoveredAppleTvs']([atv1]);
+  assert.strictEqual(unregisteredMissed.length, 0);
+  missedPlatform['reconcileDiscoveredAppleTvs']([atv1]);
+  assert.strictEqual(unregisteredMissed.length, 0);
+
+  // Re-appearing resets counter
+  missedPlatform['reconcileDiscoveredAppleTvs']([atv1, atv2]);
+  missedPlatform['reconcileDiscoveredAppleTvs']([atv1]);
+  assert.strictEqual(unregisteredMissed.length, 0);
+
+  // 3 consecutive misses -> removed on the 3rd miss
+  missedPlatform['reconcileDiscoveredAppleTvs']([atv1]);
+  assert.strictEqual(unregisteredMissed.length, 0);
+  missedPlatform['reconcileDiscoveredAppleTvs']([atv1]);
+  assert.strictEqual(unregisteredMissed.length, 1);
+  assert.strictEqual(unregisteredMissed[0].displayName, 'Bedroom');
 }
 
 console.log('✅ All homebridge-pulse8-appletv-cec unit tests passed!');

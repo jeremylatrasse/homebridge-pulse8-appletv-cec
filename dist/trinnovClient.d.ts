@@ -27,6 +27,7 @@ export interface TrinnovTargetResolverOptions {
     discoveryUrl?: string;
     storagePath?: string;
     configPath?: string;
+    enableExternalPluginDiscovery?: boolean;
     httpFetcher?: (url: string, timeoutMs: number) => Promise<string>;
 }
 export interface ResolvedTrinnovTarget {

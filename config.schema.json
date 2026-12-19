@@ -194,7 +194,7 @@
         "default": "auto",
         "oneOf": [
           {
-            "title": "Auto (Auto-discover Homebridge plugins or use configured host)",
+            "title": "Auto (Use configured host, or opt-in plugin discovery)",
             "enum": ["auto"]
           },
           {
@@ -215,6 +215,12 @@
           }
         ],
         "description": "Select how captured CEC actions are dispatched. HomeKit accessories remain active in all modes."
+      },
+      "enableExternalPluginDiscovery": {
+        "title": "Auto-Discover Targets from Other Homebridge Plugins",
+        "type": "boolean",
+        "default": false,
+        "description": "Opt-in to automatically discover compatible AVRs/amplifiers from other Homebridge plugins' config.json entries or discovery files in Homebridge storage. Disabled by default so volume/mute commands are only sent to explicitly configured targets."
       },
       "targetHost": {
         "title": "Target IP / Hostname (Optional)",

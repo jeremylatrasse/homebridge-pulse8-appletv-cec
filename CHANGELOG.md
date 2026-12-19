@@ -2,6 +2,11 @@
 
 All notable changes to `homebridge-pulse8-appletv-cec` are documented in this file.
 
+## [0.0.14] - 2026-12-19
+
+- **Consecutive Missed-Scan Tolerance:** `Pulse8AppleTvCecPlatform.reconcileDiscoveredAppleTvs()` now waits for **3 consecutive missed CEC scans** before unregistering a cached Apple TV accessory (resetting the counter if the Apple TV is seen again), preserving HomeKit rooms and automations if a scan temporarily misses a device.
+- **Opt-In Cross-Plugin Target Discovery:** Added `enableExternalPluginDiscovery` (boolean, default `false`) so the plugin no longer reads other Homebridge plugins' `config.json` entries or `homebridge-*-discovery.json` files unless explicitly enabled by the user.
+
 ## [0.0.13] - 2026-12-13
 
 - **Homebridge Verified Readiness:** Added an early `config` null/object guard in `Pulse8AppleTvCecPlatform`, hardened `cec-client` `spawn`/`stdin` and HTTP `url` error handling, added top-level `required: ["name"]` and cleaned up `config.schema.json`, updated `README.md`/`LICENSE`/`MAINTAINING.md`, and expanded CI testing to Node `22`, `24`, and `26`.

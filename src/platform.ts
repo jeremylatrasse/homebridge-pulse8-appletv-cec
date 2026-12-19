@@ -50,6 +50,7 @@ export interface NormalizedPlatformConfig {
   targetClientId?: string;
   targetIdleTimeoutMs?: number;
   targetAutodetectPlugins?: string[];
+  enableExternalPluginDiscovery: boolean;
   tcpCommands?: TcpCommandTemplates;
   httpEndpoints?: HttpEndpointsConfig;
   powerSensorType: PowerSensorType;
@@ -130,6 +131,7 @@ export function normalizePlatformConfig(config: PlatformConfig): NormalizedPlatf
     targetClientId: config.targetClientId as string | undefined,
     targetIdleTimeoutMs: config.targetIdleTimeoutMs as number | undefined,
     targetAutodetectPlugins,
+    enableExternalPluginDiscovery: config.enableExternalPluginDiscovery === true,
     tcpCommands: config.tcpCommands as TcpCommandTemplates | undefined,
     httpEndpoints: config.httpEndpoints as HttpEndpointsConfig | undefined,
     powerSensorType,
@@ -157,11 +159,14 @@ export function matchesAppleTvFilter(
 }
 
 export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
+  private static readonly MISSED_SCAN_REMOVAL_THRESHOLD = 3;
+
   public readonly Service: typeof Service;
   public readonly Characteristic: typeof Characteristic;
 
   public readonly accessories: PlatformAccessory[] = [];
   private readonly activeByLogicalAddress = new Map<string, ActiveAppleTvEntry>();
+  private readonly missedScanCounts = new Map<string, number>();
   private readonly pluginVersion = loadPluginVersion();
   private cecClient: Pulse8CecClient | null = null;
   private targetResolver: TargetResolver | null = null;
@@ -285,6 +290,7 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
         storagePath: this.api.user.storagePath(),
         configPath: this.api.user.configPath(),
         autodetectPlugins: cfg.targetAutodetectPlugins,
+        enableExternalPluginDiscovery: cfg.enableExternalPluginDiscovery,
         tcpCommands: cfg.tcpCommands,
         httpEndpoints: cfg.httpEndpoints,
       },
@@ -304,9 +310,15 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
         .join(', ');
       this.log.info(`[Target] Auto-discovered target(s): ${summary}`);
     } else if (cfg.targetMode !== 'disabled') {
-      this.log.info(
-        '[Target] No external target discovered yet; watching Homebridge storagePath/config for discovery files (HomeKit buttons remain active).',
-      );
+      if (cfg.enableExternalPluginDiscovery) {
+        this.log.info(
+          '[Target] No external target discovered yet; watching Homebridge storagePath/config for discovery files (HomeKit buttons remain active).',
+        );
+      } else {
+        this.log.info(
+          '[Target] No direct target configured and cross-plugin auto-discovery is disabled (enableExternalPluginDiscovery=false); HomeKit buttons remain active.',
+        );
+      }
     }
 
     this.driverPool = new TargetDriverPool(
@@ -556,6 +568,7 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
         : `pulse8-appletv-cec:${portKey}:${device.logicalAddress}:${device.physicalAddress || 'unknown'}`;
       const uuid = this.api.hap.uuid.generate(uuidSeed);
       activeUUIDs.add(uuid);
+      this.missedScanCounts.delete(uuid);
 
       const existingAccessory = this.accessories.find((acc) => acc.UUID === uuid);
       if (existingAccessory) {
@@ -600,8 +613,29 @@ export class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
       }
     }
 
-    // Remove stale cached accessories that are no longer selected
-    const staleAccessories = this.accessories.filter((acc) => !activeUUIDs.has(acc.UUID));
+    // Remove stale cached accessories only after consecutive missed scans (unless selectionMode is 'none')
+    const staleAccessories: PlatformAccessory[] = [];
+    for (const acc of this.accessories) {
+      if (activeUUIDs.has(acc.UUID)) {
+        this.missedScanCounts.delete(acc.UUID);
+        continue;
+      }
+      if (selectionMode === 'none') {
+        this.missedScanCounts.delete(acc.UUID);
+        staleAccessories.push(acc);
+        continue;
+      }
+      const nextMisses = (this.missedScanCounts.get(acc.UUID) ?? 0) + 1;
+      if (nextMisses >= Pulse8AppleTvCecPlatform.MISSED_SCAN_REMOVAL_THRESHOLD) {
+        this.missedScanCounts.delete(acc.UUID);
+        staleAccessories.push(acc);
+      } else {
+        this.missedScanCounts.set(acc.UUID, nextMisses);
+        this.log.debug(
+          `[CEC] Cached accessory "${acc.displayName}" missed scan (${nextMisses}/${Pulse8AppleTvCecPlatform.MISSED_SCAN_REMOVAL_THRESHOLD}); keeping in cache.`,
+        );
+      }
+    }
     if (staleAccessories.length > 0) {
       this.log.info(`Cleaning up ${staleAccessories.length} stale accessory/accessories from cache.`);
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, this.registeredPlatformName, staleAccessories);

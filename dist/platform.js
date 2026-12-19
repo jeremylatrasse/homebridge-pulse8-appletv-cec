@@ -53,6 +53,7 @@ function normalizePlatformConfig(config) {
         targetClientId: config.targetClientId,
         targetIdleTimeoutMs: config.targetIdleTimeoutMs,
         targetAutodetectPlugins,
+        enableExternalPluginDiscovery: config.enableExternalPluginDiscovery === true,
         tcpCommands: config.tcpCommands,
         httpEndpoints: config.httpEndpoints,
         powerSensorType,
@@ -78,10 +79,12 @@ class Pulse8AppleTvCecPlatform {
     log;
     config;
     api;
+    static MISSED_SCAN_REMOVAL_THRESHOLD = 3;
     Service;
     Characteristic;
     accessories = [];
     activeByLogicalAddress = new Map();
+    missedScanCounts = new Map();
     pluginVersion = loadPluginVersion();
     cecClient = null;
     targetResolver = null;
@@ -170,6 +173,7 @@ class Pulse8AppleTvCecPlatform {
             storagePath: this.api.user.storagePath(),
             configPath: this.api.user.configPath(),
             autodetectPlugins: cfg.targetAutodetectPlugins,
+            enableExternalPluginDiscovery: cfg.enableExternalPluginDiscovery,
             tcpCommands: cfg.tcpCommands,
             httpEndpoints: cfg.httpEndpoints,
         }, this.log);
@@ -186,7 +190,12 @@ class Pulse8AppleTvCecPlatform {
             this.log.info(`[Target] Auto-discovered target(s): ${summary}`);
         }
         else if (cfg.targetMode !== 'disabled') {
-            this.log.info('[Target] No external target discovered yet; watching Homebridge storagePath/config for discovery files (HomeKit buttons remain active).');
+            if (cfg.enableExternalPluginDiscovery) {
+                this.log.info('[Target] No external target discovered yet; watching Homebridge storagePath/config for discovery files (HomeKit buttons remain active).');
+            }
+            else {
+                this.log.info('[Target] No direct target configured and cross-plugin auto-discovery is disabled (enableExternalPluginDiscovery=false); HomeKit buttons remain active.');
+            }
         }
         this.driverPool = new targetDriver_1.TargetDriverPool({
             clientId: cfg.targetClientId,
@@ -382,6 +391,7 @@ class Pulse8AppleTvCecPlatform {
                 : `pulse8-appletv-cec:${portKey}:${device.logicalAddress}:${device.physicalAddress || 'unknown'}`;
             const uuid = this.api.hap.uuid.generate(uuidSeed);
             activeUUIDs.add(uuid);
+            this.missedScanCounts.delete(uuid);
             const existingAccessory = this.accessories.find((acc) => acc.UUID === uuid);
             if (existingAccessory) {
                 this.log.info(`Restoring Apple TV CEC accessory: "${displayName}" (logical=${device.logicalAddress}, physical=${device.physicalAddress || 'unknown'})`);
@@ -421,8 +431,28 @@ class Pulse8AppleTvCecPlatform {
                 this.accessories.push(accessory);
             }
         }
-        // Remove stale cached accessories that are no longer selected
-        const staleAccessories = this.accessories.filter((acc) => !activeUUIDs.has(acc.UUID));
+        // Remove stale cached accessories only after consecutive missed scans (unless selectionMode is 'none')
+        const staleAccessories = [];
+        for (const acc of this.accessories) {
+            if (activeUUIDs.has(acc.UUID)) {
+                this.missedScanCounts.delete(acc.UUID);
+                continue;
+            }
+            if (selectionMode === 'none') {
+                this.missedScanCounts.delete(acc.UUID);
+                staleAccessories.push(acc);
+                continue;
+            }
+            const nextMisses = (this.missedScanCounts.get(acc.UUID) ?? 0) + 1;
+            if (nextMisses >= Pulse8AppleTvCecPlatform.MISSED_SCAN_REMOVAL_THRESHOLD) {
+                this.missedScanCounts.delete(acc.UUID);
+                staleAccessories.push(acc);
+            }
+            else {
+                this.missedScanCounts.set(acc.UUID, nextMisses);
+                this.log.debug(`[CEC] Cached accessory "${acc.displayName}" missed scan (${nextMisses}/${Pulse8AppleTvCecPlatform.MISSED_SCAN_REMOVAL_THRESHOLD}); keeping in cache.`);
+            }
+        }
         if (staleAccessories.length > 0) {
             this.log.info(`Cleaning up ${staleAccessories.length} stale accessory/accessories from cache.`);
             this.api.unregisterPlatformAccessories(settings_1.PLUGIN_NAME, this.registeredPlatformName, staleAccessories);

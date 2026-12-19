@@ -11,7 +11,7 @@ This lets Homebridge users whose amplifiers, AV processors, soundbars, or projec
 - **Native HomeKit Programmable Switches (Always Active):** Exposes **Volume Up**, **Volume Down**, and **Mute** (plus optional **Power On** / **Power Off**) as `StatelessProgrammableSwitch` buttons in Apple Home—compatible with every Homebridge plugin via standard HomeKit automations.
 - **Optional Apple TV Power / Activity Sensor:** Optionally expose a debounced `OccupancySensor` or `Switch` per Apple TV driven by HDMI-CEC `Active Source` (`0x82`) / `Image View On` (`0x04`) and `Standby` (`0x36`).
 - **Pluggable Action Target Drivers (`targetMode`):**
-  - **`auto` (Default):** Automatically discovers targets from Homebridge discovery files, HTTP discovery endpoints, or Homebridge's `config.json` (falling back cleanly to HomeKit-only mode if none are present).
+  - **`auto` (Default):** Uses your configured `targetHost` / `targetDiscoveryUrl` (or, when `enableExternalPluginDiscovery` is explicitly enabled, auto-discovers targets from Homebridge discovery files or Homebridge's `config.json`), falling back cleanly to HomeKit-only mode if none are present.
   - **`trinnov`:** Direct Trinnov TCP `44100` preset (`id` handshake, `dvolume`, `mute 2`, `bye`).
   - **`tcp`:** Generic persistent TCP/Telnet driver with customizable `init`, `volumeUp`, `volumeDown`, `mute`, `powerOn`, `powerOff`, `powerToggle`, and `bye` templates (supports `{{stepDb}}`, `{{-stepDb}}`, `{{clientId}}`, `{{source}}`, escaped `\r`/`\n`, and `hex:...` binary payloads).
   - **`http`:** Generic HTTP webhook / REST API driver (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`, custom headers, JSON/text templates).
@@ -176,6 +176,7 @@ Other Homebridge plugins (such as `homebridge-trinnov`) can publish targets auto
 | `powerDebounceMs` | `1500` | Debounce settle window in ms against rapid CEC power flicker. |
 | `ignoreStandbyAfterWakeMs` | `0` | Optional guard window in ms to ignore spurious `0x36` Standby right after wake (`0` = disabled). |
 | `targetMode` | `auto` | `auto`, `trinnov`, `tcp`, `http`, or `disabled`. |
+| `enableExternalPluginDiscovery` | `false` | Opt-in to auto-discover AVRs/amplifiers from other Homebridge plugins' `config.json` or discovery files. |
 | `targetHost` | *(auto-discover)* | Optional manual target IP/hostname override. |
 | `targetPort` | *(driver default)* | Target TCP/HTTP port (`44100` for Trinnov, `23` for TCP, `80` for HTTP). |
 | `targetVolumeStepDb` | `1` | Volume step value interpolated as `{{stepDb}}`. |

@@ -92,6 +92,7 @@ export interface TargetResolverOptions {
   storagePath?: string;
   configPath?: string;
   autodetectPlugins?: string[];
+  enableExternalPluginDiscovery?: boolean;
   tcpCommands?: TcpCommandTemplates;
   httpEndpoints?: HttpEndpointsConfig;
   httpFetcher?: (url: string, timeoutMs: number) => Promise<string>;
@@ -622,6 +623,7 @@ export class TargetResolver {
   private readonly storagePath?: string;
   private readonly configPath?: string;
   private readonly autodetectPlugins?: string[];
+  private readonly enableExternalPluginDiscovery: boolean;
   private readonly platformTcpCommands?: TcpCommandTemplates;
   private readonly platformHttpEndpoints?: HttpEndpointsConfig;
   private readonly httpFetcher: (url: string, timeoutMs: number) => Promise<string>;
@@ -653,6 +655,7 @@ export class TargetResolver {
     this.storagePath = normalizeString(options.storagePath);
     this.configPath = normalizeString(options.configPath);
     this.autodetectPlugins = options.autodetectPlugins;
+    this.enableExternalPluginDiscovery = options.enableExternalPluginDiscovery === true;
     this.platformTcpCommands = options.tcpCommands;
     this.platformHttpEndpoints = options.httpEndpoints;
     this.httpFetcher = options.httpFetcher ?? defaultHttpFetch;
@@ -685,6 +688,9 @@ export class TargetResolver {
 
   public refreshSync(): void {
     this.lastDiskCheckAt = Date.now();
+    if (!this.enableExternalPluginDiscovery) {
+      return;
+    }
     this.loadDiscoveryFiles();
     this.loadHomebridgeConfig();
   }
@@ -693,7 +699,9 @@ export class TargetResolver {
     if (this.mode === 'disabled' || this.httpFetchInFlight) {
       return;
     }
-    const url = this.configuredDiscoveryUrl || this.discoveredHttpUrl;
+    const url =
+      this.configuredDiscoveryUrl ||
+      (this.enableExternalPluginDiscovery ? this.discoveredHttpUrl : undefined);
     if (!url) {
       return;
     }

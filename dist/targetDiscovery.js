@@ -456,6 +456,7 @@ class TargetResolver {
     storagePath;
     configPath;
     autodetectPlugins;
+    enableExternalPluginDiscovery;
     platformTcpCommands;
     platformHttpEndpoints;
     httpFetcher;
@@ -482,6 +483,7 @@ class TargetResolver {
         this.storagePath = normalizeString(options.storagePath);
         this.configPath = normalizeString(options.configPath);
         this.autodetectPlugins = options.autodetectPlugins;
+        this.enableExternalPluginDiscovery = options.enableExternalPluginDiscovery === true;
         this.platformTcpCommands = options.tcpCommands;
         this.platformHttpEndpoints = options.httpEndpoints;
         this.httpFetcher = options.httpFetcher ?? defaultHttpFetch;
@@ -509,6 +511,9 @@ class TargetResolver {
     }
     refreshSync() {
         this.lastDiskCheckAt = Date.now();
+        if (!this.enableExternalPluginDiscovery) {
+            return;
+        }
         this.loadDiscoveryFiles();
         this.loadHomebridgeConfig();
     }
@@ -516,7 +521,8 @@ class TargetResolver {
         if (this.mode === 'disabled' || this.httpFetchInFlight) {
             return;
         }
-        const url = this.configuredDiscoveryUrl || this.discoveredHttpUrl;
+        const url = this.configuredDiscoveryUrl ||
+            (this.enableExternalPluginDiscovery ? this.discoveredHttpUrl : undefined);
         if (!url) {
             return;
         }

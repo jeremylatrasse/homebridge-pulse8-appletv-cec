@@ -66,6 +66,7 @@ export interface TargetResolverOptions {
     storagePath?: string;
     configPath?: string;
     autodetectPlugins?: string[];
+    enableExternalPluginDiscovery?: boolean;
     tcpCommands?: TcpCommandTemplates;
     httpEndpoints?: HttpEndpointsConfig;
     httpFetcher?: (url: string, timeoutMs: number) => Promise<string>;
@@ -91,6 +92,7 @@ export declare class TargetResolver {
     private readonly storagePath?;
     private readonly configPath?;
     private readonly autodetectPlugins?;
+    private readonly enableExternalPluginDiscovery;
     private readonly platformTcpCommands?;
     private readonly platformHttpEndpoints?;
     private readonly httpFetcher;

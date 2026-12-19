@@ -16,6 +16,7 @@ export interface NormalizedPlatformConfig {
     targetClientId?: string;
     targetIdleTimeoutMs?: number;
     targetAutodetectPlugins?: string[];
+    enableExternalPluginDiscovery: boolean;
     tcpCommands?: TcpCommandTemplates;
     httpEndpoints?: HttpEndpointsConfig;
     powerSensorType: PowerSensorType;
@@ -30,10 +31,12 @@ export declare class Pulse8AppleTvCecPlatform implements DynamicPlatformPlugin {
     readonly log: Logger;
     readonly config: PlatformConfig;
     readonly api: API;
+    private static readonly MISSED_SCAN_REMOVAL_THRESHOLD;
     readonly Service: typeof Service;
     readonly Characteristic: typeof Characteristic;
     readonly accessories: PlatformAccessory[];
     private readonly activeByLogicalAddress;
+    private readonly missedScanCounts;
     private readonly pluginVersion;
     private cecClient;
     private targetResolver;
