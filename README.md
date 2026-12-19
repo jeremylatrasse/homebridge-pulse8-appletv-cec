@@ -1,5 +1,7 @@
 # homebridge-pulse8-appletv-cec
 
+[![verified-by-homebridge](https://badgen.net/badge/homebridge/verified/purple)](https://github.com/homebridge/plugins)
+
 A Homebridge dynamic platform plugin that uses a **Pulse-Eight USB-CEC Adapter** (`cec-client` / `libcec`) to capture Apple TV Siri Remote HDMI-CEC button presses (**Volume Up**, **Volume Down**, **Mute**, and optional **Power**) and Apple TV wake/standby bus state—exposing native HomeKit services and optionally dispatching commands directly to **any AVR, AV processor, or HTTP webhook** (with zero-config `homebridge-trinnov` and Homebridge `config.json` auto-discovery).
 
 This lets Homebridge users whose amplifiers, AV processors, soundbars, or projectors do **not** implement HDMI-CEC trigger any HomeKit automation or send low-latency volume, mute, and power commands straight from their Apple TV remote.
